@@ -1,0 +1,18 @@
+[Unit]
+Description=IceDNSShield Blockseite mit Freischaltanfrage
+After=network.target
+
+[Service]
+EnvironmentFile=/etc/icednsshield.env
+ExecStart=/usr/bin/python3 /opt/icednsshield/blockpage/blockpage.py
+DynamicUser=yes
+StateDirectory=icednsshield
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target
