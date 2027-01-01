@@ -1,0 +1,31 @@
+<group name="icednsshield,ct_watch,">
+  <rule id="100500" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="integration">^ct-watch$</field>
+    <description>Certificate Transparency</description>
+  </rule>
+  <rule id="100501" level="3">
+    <if_sid>100500</if_sid>
+    <field name="ctw.class">^watch$</field>
+    <description>CT: Verdacht auf Nachahmung von $(ctw.brand): $(ctw.host) ($(ctw.method))</description>
+    <group>ct_watch_verdacht,</group>
+  </rule>
+  <rule id="100502" level="7">
+    <if_sid>100500</if_sid>
+    <field name="ctw.class">^block$</field>
+    <description>CT: Phishing-Kandidat fuer $(ctw.brand) gesperrt: $(ctw.host) ($(ctw.method))</description>
+    <group>ct_watch_sperre,</group>
+  </rule>
+  <rule id="100503" level="3">
+    <if_sid>100500</if_sid>
+    <field name="ctw.class">^eigene$</field>
+    <description>CT: neues Zertifikat fuer eigene Domain $(ctw.host) von $(ctw.issuer)</description>
+    <group>ct_watch_eigene,</group>
+  </rule>
+  <rule id="100504" level="12">
+    <if_sid>100501, 100502</if_sid>
+    <field name="ctw.own">^true$</field>
+    <description>CT: Nachahmung der eigenen Domain $(ctw.brand): $(ctw.host) ($(ctw.method))</description>
+    <group>ct_watch_eigene,ct_watch_nachahmung,</group>
+  </rule>
+</group>

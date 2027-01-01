@@ -1,0 +1,18 @@
+{
+  "paypal": ["paypal.com", "paypal.de", "paypal.me", "paypalobjects.com", "paypal-corp.com", "paypalcorp.com"],
+  "sparkasse": ["sparkasse.de"],
+  "volksbank": ["volksbank.de", "vr.de"],
+  "commerzbank": ["commerzbank.de", "commerzbank.com"],
+  "postbank": ["postbank.de"],
+  "deutsche-bank": ["deutsche-bank.de", "deutsche-bank.com"],
+  "dkb": ["dkb.de"],
+  "comdirect": ["comdirect.de"],
+  "klarna": ["klarna.com", "klarna.net", "klarna.de"],
+  "dhl": ["dhl.de", "dhl.com"],
+  "amazon": ["amazon.de", "amazon.com", "amazon.dev", "amazonaws.com", "a2z.com", "amazonaws.com.cn", "amazon.com.cn", "amazon.cn", "amazon.co.uk", "amazonaws.eu", "amazon.eu", "media-amazon.com", "ssl-images-amazon.com"],
+  "microsoft": ["microsoft.com", "microsoftonline.com", "azure.com", "azurewebsites.net", "windows.net", "microsoft-int.com", "microsoft-falcon.net", "microsoft-testing.com", "cloudapp.net", "microsoft.us", "windows-int.net", "msft.net", "office.com", "live.com"],
+  "appleid": ["apple.com", "icloud.com"],
+  "netflix": ["netflix.com", "netflix.net"],
+  "telekom": ["telekom.de", "telekom.com", "t-online.de"],
+  "vodafone": ["vodafone.de", "vodafone.com", "vodafone.co.uk", "vodafone.it", "vodafone.es", "vodafone.pt"]
+}

@@ -1,0 +1,25 @@
+[Unit]
+Description=IceDNSShield Certificate-Transparency-Waechter
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+EnvironmentFile=/etc/icednsshield-ct.env
+ExecStart=/usr/bin/python3 -I /opt/icednsshield-ct/ct_watch.py
+User=icednsct
+StateDirectory=icednsshield-ct
+StateDirectoryMode=0755
+ReadWritePaths=/var/www/html/misp-feeds/ct
+Restart=always
+RestartSec=10
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+CapabilityBoundingSet=
+MemoryMax=600M
+CPUQuota=100%
+
+[Install]
+WantedBy=multi-user.target

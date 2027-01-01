@@ -91,6 +91,42 @@ sequenceDiagram
   B->>G: Ausnahmeregel anlegen und Wirkung prüfen
 ```
 
+## Frische Zertifikate (Certificate Transparency)
+
+Phishing-Seiten holen ihr Zertifikat meist kurz vor dem Angriff. `ct/ct_watch.py` liest die öffentlichen Logs (Vorgabe: Google) mit und prüft **nur Zertifikate, die höchstens 24 Stunden alt sind**.
+
+```mermaid
+flowchart LR
+  CT[(CT-Logs von Google)] --> W[ct_watch.py]
+  B[brands.json<br/>eigene Domains] --> W
+  W -->|sichere Treffer| F[ct-fresh.txt] --> AG[AdGuard Home]
+  W -->|alle Treffer als JSON| WA[Wazuh-Regeln] --> D[Dashboard CT-Watch]
+```
+
+![Dashboard CT-Watch](docs/img/ct-watch.png)
+
+Aus dem Betrieb, Hostnamen unkenntlich.
+
+| Klasse | Wann | Folge |
+|---|---|---|
+| `block` | Marke plus Köderwort, vorgetäuschte Domain, Doppelgänger-Zeichen | Sperre in AdGuard |
+| `watch` | unscharfer Treffer: Tippfehler, Marke im Namen, andere Endung | nur Anzeige |
+| `eigene` | Zertifikat für eine eigene Domain | Kontrolle, wer es ausgestellt hat |
+
+Eine Nachahmung der eigenen Domain löst einen Alarm der Stufe 12 aus. Die Liste ist bewusst vorsichtig: ein Zertifikat allein ist kein Sperrgrund, denn jede Verlängerung sieht genauso aus.
+
+**Bandbreite:** Allein Googles Logs sind etwa **75 GB Download am Tag** (gemessen Januar 2027). Nicht für Anschlüsse mit Volumengrenze.
+
+### Einrichtung
+1. `ct/ct_watch.py` und `ct/brands.json` nach `/opt/icednsshield-ct`, Benutzer `icednsct` anlegen, ihm `/var/www/html/misp-feeds/ct` geben.
+2. `ct/icednsshield-ct.env.example` nach `/etc/icednsshield-ct.env`, `systemd/icednsshield-ct.service` aktivieren (benötigt `python3-cryptography`).
+3. Alle 30 Minuten `ct_watch.py --refresh` mit `CT_FEED_URL`, `ADGUARD_URL`, `ADGUARD_PASSWORD` aufrufen.
+4. Im Wazuh-Agenten `/var/lib/icednsshield-ct/treffer.jsonl` als `localfile` (Format `json`) eintragen, `wazuh/ct_watch_rules.xml` auf den Manager, dann `wazuh/ct_dashboard.py`.
+5. Damit Anfragen auf gesperrte Namen als Sicherheitstreffer zählen, die Listen-ID in `LIST_CATEGORIES` als `phishing` eintragen.
+
+### Grenzen
+Es werden nur die Logs der gewählten Betreiber gelesen. Die Erkennung arbeitet mit Wörtern und Mustern: Sie übersieht Phishing ohne Markenbezug im Namen und meldet auch Harmloses.
+
 ## Einrichtung
 1. In AdGuard Home den Sperrmodus „Benutzerdefinierte IP“ auf den Server mit der Blockseite setzen.
 2. Code nach `/opt/icednsshield` kopieren, `icednsshield.env.example` nach `/etc/icednsshield.env` (Rechte 600) und ausfüllen.
