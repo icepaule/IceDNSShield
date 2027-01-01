@@ -23,9 +23,22 @@
     <group>ct_watch_eigene,</group>
   </rule>
   <rule id="100504" level="12">
-    <if_sid>100501, 100502</if_sid>
+    <if_sid>100502</if_sid>
     <field name="ctw.own">^true$</field>
-    <description>CT: Nachahmung der eigenen Domain $(ctw.brand): $(ctw.host) ($(ctw.method))</description>
+    <description>CT: Nachahmung der geschuetzten Domain $(ctw.brand): $(ctw.host) ($(ctw.method))</description>
     <group>ct_watch_eigene,ct_watch_nachahmung,</group>
+  </rule>
+  <rule id="100505" level="12">
+    <if_sid>100501</if_sid>
+    <field name="ctw.own">^true$</field>
+    <field name="ctw.method">^tippfehler$|^doppelgaenger$</field>
+    <description>CT: Vertipper/Doppelgaenger von $(ctw.brand): $(ctw.host) ($(ctw.method))</description>
+    <group>ct_watch_eigene,ct_watch_nachahmung,</group>
+  </rule>
+  <rule id="100506" level="7">
+    <if_sid>100501</if_sid>
+    <field name="ctw.own">^true$</field>
+    <description>CT: Name von $(ctw.brand) in fremder Domain: $(ctw.host) ($(ctw.method))</description>
+    <group>ct_watch_eigene,</group>
   </rule>
 </group>

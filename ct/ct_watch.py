@@ -165,6 +165,12 @@ class Matcher:
         if method == "wort" and label.replace("-", "") == word:
             return ("watch", target, "andere-endung")
         lure = LURES.search(rest)
+        # sehr kurze geschuetzte Namen (3-4 Zeichen) sind oft auch Woerter oder Kuerzel anderer:
+        # nur melden, wenn es der registrierte Name ist oder ein Koeder dabeisteht, nie sperren
+        if target in self.own and len(word) < 5 and method == "wort":
+            if label.replace("-", "") == word:
+                return "watch", target, "andere-endung"
+            return ("watch", target, method) if lure else None
         if method == "doppelgaenger":
             return ("block" if lure or label.startswith("xn--") or skeleton(label).startswith(word) else "watch"), target, method
         return ("block" if lure else "watch"), target, method
