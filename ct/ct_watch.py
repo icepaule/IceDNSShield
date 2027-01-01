@@ -329,7 +329,8 @@ def poll(state, logs, pool):
 def publish(state):
     now = time.time()
     state["hosts"] = {h: v for h, v in state["hosts"].items() if now - v[0] <= MAX_AGE}
-    block = sorted(h for h, v in state["hosts"].items() if v[1] == "block")
+    allow = env_list("CT_ALLOW")                  # neue Ausnahmen wirken sofort nach dem Neustart
+    block = sorted(h for h, v in state["hosts"].items() if v[1] == "block" and not any(under(h, d) for d in allow))
     # Platzhalter, der nie aufloest: AdGuard lehnt eine Liste ohne Regel ab
     body = "||ct-watch.invalid^\n" + "".join(f"||{h}^\n" for h in block)
     path = os.path.join(FEED_DIR, "ct-fresh.txt")
