@@ -1,11 +1,18 @@
 #!/usr/bin/env python3
 """Legt das Dashboard 'ct-watch' in Wazuh an (ueberschreibt nur diese Objekte).
-Aufruf: INDEXER_PASSWORD=... DASHBOARD_URL=https://wazuh.lan python3 ct_dashboard.py"""
+Aufruf: INDEXER_PASSWORD=... DASHBOARD_URL=https://wazuh.lan python3 ct_dashboard.py
+Eigene Abschnitte je Gruppe (CT_GROUP_<NAME> der Konfiguration):
+  CT_ENV=/etc/icednsshield-ct.env CT_DASHBOARD_GROUPS="firma:Firmen-Domains" ..."""
 import json, os, requests, urllib3
 urllib3.disable_warnings()
 D = os.environ.get("DASHBOARD_URL", "https://wazuh.lan").rstrip("/")
 s = requests.Session(); s.verify = os.environ.get("TLS_VERIFY", "0") != "0"
 s.auth = (os.environ.get("INDEXER_USER", "admin"), os.environ["INDEXER_PASSWORD"]); s.headers["osd-xsrf"] = "true"
+CONF = {}
+if os.environ.get("CT_ENV"):
+    CONF = dict(l.split("=", 1) for l in open(os.environ["CT_ENV"]).read().split("\n") if "=" in l and not l.startswith("#"))
+GROUPS = [g.split(":", 1) for g in os.environ.get("CT_DASHBOARD_GROUPS", "").split(",") if ":" in g]
+NOT_GROUPS = "".join(f" and not data.ctw.group:{g}" for g, _ in GROUPS)
 W, T = "wazuh-alerts-*", "adguard-threats-*"
 CT = "data.integration:ct-watch"
 objs = [{"type": "index-pattern", "id": T, "references": [], "attributes": {"title": T, "timeFieldName": "@timestamp"}}]
@@ -52,7 +59,7 @@ pie("ct-method", "Erkennungsart", "data.ctw.method", f"{CT} and not data.ctw.cla
 pie("ct-issuer", "Aussteller", "data.ctw.issuer", f"{CT} and not data.ctw.class:eigene")
 table("ct-tld", "Endungen", [("data.ctw.tld", "Endung")], f"{CT} and not data.ctw.class:eigene")
 table("ct-dom", "Haeufigste Domains", [("data.ctw.domain", "Domain"), ("data.ctw.brand", "Marke")], f"{CT} and not data.ctw.class:eigene")
-table("ct-own-tab", "Eigene Domains: Zertifikate und Aussteller", [("data.ctw.host", "Host"), ("data.ctw.issuer", "Aussteller")], f"{CT} and data.ctw.class:eigene")
+table("ct-own-tab", "Eigene Domains: Zertifikate und Aussteller", [("data.ctw.host", "Host"), ("data.ctw.issuer", "Aussteller")], f"{CT} and data.ctw.class:eigene{NOT_GROUPS}")
 cols = ["data.ctw.host", "data.ctw.brand", "data.ctw.method", "data.ctw.issuer", "data.ctw.cert_not_before"]
 search("ct-own-s", "Nachahmungen eigener Domains", cols, f"{CT} and data.ctw.own:true and not data.ctw.class:eigene")
 search("ct-block-s", "Gesperrte Phishing-Kandidaten", cols, f"{CT} and data.ctw.class:block")
@@ -61,6 +68,23 @@ search("ct-watch-s", "Verdachtsfaelle (unscharfe Suche)", cols, f"{CT} and data.
 layout = [("ct-info", 0, 0, 48, 4), ("ct-block", 0, 4, 10, 7), ("ct-watch", 10, 4, 10, 7), ("ct-own-fake", 20, 4, 10, 7), ("ct-own", 30, 4, 9, 7), ("ct-hit", 39, 4, 9, 7),
     ("ct-time", 0, 11, 48, 12), ("ct-block-s", 0, 23, 48, 16), ("ct-own-s", 0, 39, 30, 12), ("ct-own-tab", 30, 39, 18, 12),
     ("ct-brand", 0, 51, 16, 14), ("ct-method", 16, 51, 16, 14), ("ct-issuer", 32, 51, 16, 14), ("ct-dom", 0, 65, 32, 18), ("ct-tld", 32, 65, 16, 18), ("ct-watch-s", 0, 83, 48, 20)]
+# je Gruppe: dritte Tabelle neben den eigenen Domains, darunter Domainliste und alle Ereignisse
+if GROUPS:
+    g_rows, y = [], 39
+    for k, (g, label) in enumerate(GROUPS):
+        table(f"ct-grp-{g}", f"{label}: Zertifikate und Treffer", [("data.ctw.host", "Host"), ("data.ctw.class", "Klasse")], f"{CT} and data.ctw.group:{g}")
+        doms = sorted(x.strip() for x in CONF.get(f"CT_GROUP_{g.upper()}", "").split(",") if x.strip())
+        vis(f"ct-grp-{g}-list", f"{label}: ueberwacht ({len(doms)})", "markdown", {"fontSize": 10, "markdown": "  \n".join(doms) or "keine Domains in CT_ENV"})
+        search(f"ct-grp-{g}-s", f"{label}: Ereignisse", cols, f"{CT} and data.ctw.group:{g}")
+    shift = 16 * len(GROUPS)
+    layout = [(p, x, ly + shift if ly > 39 else ly, w, h) for p, x, ly, w, h in layout if p not in ("ct-own-s", "ct-own-tab")]
+    layout += [("ct-own-s", 0, 39, 16, 12), ("ct-own-tab", 16, 39, 16, 12), (f"ct-grp-{GROUPS[0][0]}", 32, 39, 16, 12)]
+    y = 51
+    for k, (g, label) in enumerate(GROUPS):
+        layout += [(f"ct-grp-{g}-list", 0, y, 12, 16), (f"ct-grp-{g}-s", 12, y, 36, 16)]
+        if k:
+            layout[-1] = (f"ct-grp-{g}-s", 12, y, 20, 16); layout.append((f"ct-grp-{g}", 32, y, 16, 16))
+        y += 16
 panels, refs = [], []
 for n, (p, x, y, w, h) in enumerate(layout):
     panels.append({"version": "7.9.3", "panelIndex": str(n), "gridData": {"x": x, "y": y, "w": w, "h": h, "i": str(n)}, "embeddableConfig": {}, "panelRefName": f"panel_{n}"})

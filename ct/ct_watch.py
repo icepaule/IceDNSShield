@@ -24,7 +24,9 @@ def env_list(name):
     return [x.strip().lower() for x in os.environ.get(name, "").split(",") if x.strip()]
 
 
-OWN = env_list("CT_OWN_DOMAINS")
+# Gruppen fuer getrennte Anzeige und Mails: CT_GROUP_<NAME>=domain1,domain2  (z. B. CT_GROUP_FIRMA)
+GROUPS = {d: k[len("CT_GROUP_"):].lower() for k in sorted(os.environ) if k.startswith("CT_GROUP_") for d in env_list(k)}
+OWN = list(dict.fromkeys(env_list("CT_OWN_DOMAINS") + list(GROUPS)))
 LURES = re.compile(r"log-?in|sign-?in|verify|verifi[kz]|secur|sicher|konto|account|bestaetig|confirm|update|"
                    r"entsperr|unlock|kunde|support|paket|zustell|gebuehr|tracking|redelivery|tan(?![a-z])|"
                    r"push-?tan|photo-?tan|wallet|refund|erstattung")
@@ -171,6 +173,9 @@ class Matcher:
             if label.replace("-", "") == word:
                 return "watch", target, "andere-endung"
             return ("watch", target, method) if lure else None
+        # bei kurzen Namen trifft Ziffern-Lesart ('7hw') beliebiges: nur Punycode zaehlt
+        if target in self.own and len(word) < 5 and not label.startswith("xn--"):
+            return None
         if method == "doppelgaenger":
             return ("block" if lure or label.startswith("xn--") or skeleton(label).startswith(word) else "watch"), target, method
         return ("block" if lure else "watch"), target, method
@@ -290,6 +295,7 @@ def write(path, text):
 def report_hit(hit):
     """JSON-Zeile fuer den Wazuh-Agenten und fuer ct_index.py."""
     hit["own"] = hit["brand"] in OWN
+    hit["group"] = GROUPS.get(hit["brand"], "eigene" if hit["own"] else "marke")
     line = {"integration": "ct-watch", "ctw": hit, "@timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat()}
     with open(os.path.join(STATE_DIR, "treffer.jsonl"), "a") as f:
         f.write(json.dumps(line, ensure_ascii=False) + "\n")

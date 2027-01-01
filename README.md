@@ -60,8 +60,9 @@ flowchart TB
 Anfragen landen im Indexer. Nur Sicherheitstreffer gehen zusätzlich als Ereignis an die Wazuh-Regeln.
 
 ## Bausteine
-- **Blockseite** (`blockpage/`): zeigt statt eines Fehlers, warum eine Domain gesperrt ist, mit Knopf „Freischaltung anfragen“
+- **Blockseite** (`blockpage/`): zeigt statt eines Fehlers, warum eine Domain gesperrt ist, mit Knopf „Freischaltung anfragen“. Der Grund wird aus der greifenden AdGuard-Regel, der Filterliste, den CT-Treffern und MISP verständlich formuliert
 - **MISP-Abgleich** (`misp/`): IOCs aus MISP als AdGuard-Filterliste und IP-Liste (z. B. für pfBlockerNG)
+- **CT-Wächter** (`ct/`): frische Zertifikate, die Marken oder deine Domains nachahmen. Installation inklusive Wazuh, Mail je Gruppe und MISP: [ct/LAB.md](ct/LAB.md)
 - **Wazuh** (`wazuh/`): DNS-Anfragen in den Indexer, Regeln für Schad- und MISP-Domains, Dashboards
 
 ```mermaid

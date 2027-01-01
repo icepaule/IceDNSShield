@@ -9,7 +9,6 @@ ExecStart=/usr/bin/python3 -I /opt/icednsshield-ct/ct_watch.py
 User=icednsct
 StateDirectory=icednsshield-ct
 StateDirectoryMode=0755
-ReadWritePaths=/var/www/html/misp-feeds/ct
 Restart=always
 RestartSec=10
 NoNewPrivileges=yes

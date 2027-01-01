@@ -20,6 +20,9 @@ import urllib.request
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from explain import explain
+
 ADGUARD_URL = os.environ.get("ADGUARD_URL", "http://adguard.lan").rstrip("/")
 ADGUARD_USER = os.environ.get("ADGUARD_USER", "admin")
 REQUEST_MAIL_TO = os.environ.get("REQUEST_MAIL_TO", "admin@example.org")
@@ -420,7 +423,7 @@ class Handler(BaseHTTPRequestHandler):
         if wait:
             return self.result(429, "Bitte warten",
                                f"Eine Anfrage ist erst wieder in {int(wait // 60) + 1} Minuten möglich.")
-        info = lookup_block_reason(client_ip, domain) or {"reason": "unbekannt", "rule": "-"}
+        info = explain(domain, adguard_call) or lookup_block_reason(client_ip, domain) or {"reason": "unbekannt", "rule": "-"}
         token = None
         if HOSTNAME_RE.match(domain):
             try:
@@ -436,7 +439,9 @@ class Handler(BaseHTTPRequestHandler):
         host = self.headers.get("Host", "unbekannt").split(":")[0]
         client_ip = self.client_ip()
 
-        info = lookup_block_reason(client_ip, host)
+        seen = lookup_block_reason(client_ip, host)
+        why = explain(host, adguard_call)
+        info = dict(seen or {"time": "", "reason": "", "rule": "", "filterlist": ""}, **why) if why else seen
         if info:
             reason = info["reason"]
             rule = info["rule"] or "-"
